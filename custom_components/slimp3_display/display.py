@@ -221,18 +221,20 @@ class Slimp3Display(asyncio.DatagramProtocol):
     def _restart_scroll(self) -> None:
         self._stop_scroll()
         self._offset = 0
-        length = max(map(len, self._rows))
-        scrolling = self._scroll_mode != "off" and length > _WIDTH
-        # Keep overflowing rows on the same cycle, including unequal row lengths.
+        rows = self._rows
+        if not self._large and len(rows[1]) > _WIDTH:
+            # Lyrion scrolls one normal-text row, preferring the lower row.
+            rows = (rows[0][:_WIDTH], rows[1])
+        scrolling = self._scroll_mode != "off" and any(
+            len(row) > _WIDTH for row in rows
+        )
         self._scroll_rows = (
             tuple(
-                row.ljust(length) + _SCROLL_GAP + row[:_WIDTH]
-                if len(row) > _WIDTH
-                else row
-                for row in self._rows
+                row + _SCROLL_GAP + row[:_WIDTH] if len(row) > _WIDTH else row
+                for row in rows
             )
             if scrolling
-            else self._rows
+            else rows
         )
         self._render()
         if scrolling:
@@ -242,13 +244,13 @@ class Slimp3Display(asyncio.DatagramProtocol):
             self._scroll_timer = self._loop.call_later(delay, self._scroll)
 
     def _scroll(self) -> None:
-        end = max(map(len, self._rows)) + len(_SCROLL_GAP)
+        end = max(map(len, self._scroll_rows)) - _WIDTH
         self._offset = (self._offset + 1) % end
         self._render(full=self._offset == 0 or self._loop.time() >= self._next_refresh)
 
         delay = self._scroll_rates[self._large]
         if self._offset == 0:
-            if self._scroll_mode == "once":
+            if self._scroll_mode == "once" and not self._large:
                 self._scroll_timer = None
                 return
             delay += self._scroll_pauses[self._large]

@@ -46,7 +46,9 @@ Open **SLIMP3 Display → Configure**:
 | Playback brightness | 4 (Brightest) | Level 0 (Off) to 4 (Brightest) |
 | Clock brightness | 4 (Brightest) | Level 0 (Off) to 4 (Brightest) |
 
-Scrolling wraps through six spaces until the start of the text is visible again. Repeat mode pauses there before the next cycle. Once mode stops there. New text has a start pause of at least 0.5 s, even when the scroll pause is zero.
+Normal text scrolls one row. If both rows are too long, only the lower row scrolls. The other row shows its first 40 characters.
+
+Scrolling wraps through six spaces until the start of the text is visible again. Repeat mode pauses there before the next cycle. Once mode stops there for normal text. Large text repeats in both scrolling modes. New text has a start pause of at least 0.5 s, even when the scroll pause is zero.
 
 The display cannot show every character. The integration substitutes characters it cannot show and omits empty separators.
 

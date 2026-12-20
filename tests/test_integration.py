@@ -124,10 +124,19 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
         from custom_components.slimp3_display.display import Slimp3Display
         from custom_components.slimp3_display.large_font import double_size
 
-        for large in (False, True):
+        long_text = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcde"
+        for title, artist, large, scrollline in (
+            (long_text, "Artist", False, 0),
+            ("Title", long_text, False, 1),
+            (long_text + "longer", long_text, False, 1),
+            (long_text, long_text + "longer", False, 1),
+            ("!" * 41, "", True, None),
+        ):
             for mode in ("repeat", "once", "off"):
                 for pause in (0, 0.8):
-                    with self.subTest(large=large, mode=mode, pause=pause):
+                    with self.subTest(
+                        title=title, artist=artist, large=large, mode=mode, pause=pause
+                    ):
                         display = Slimp3Display("127.0.0.1", MAC)
                         clock = Mock()
                         clock.time.return_value = 0
@@ -137,19 +146,12 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                         rates = (0.15, 0.1)
                         pauses = (pause, pause * 2)
                         display.configure_scroll(mode, rates, pauses)
-                        title = (
-                            "!" * 41
-                            if large
-                            else "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcde"
-                        )
                         source = (
                             tuple(row.decode() for row in double_size(title.encode()))
                             if large
-                            else (title, "Artist")
+                            else (title, artist)
                         )
-                        display.set_display(
-                            title=title, artist="" if large else "Artist", large=large
-                        )
+                        display.set_display(title=title, artist=artist, large=large)
 
                         def shown(display=display):
                             return rows(display._transport.sendto.call_args.args[0])
@@ -164,17 +166,15 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                         assert clock.call_later.call_args.args[0] == rate + max(
                             0.5, wait
                         )
-                        length = max(map(len, source))
-                        cycle = length + 6
+                        cycle = len(source[0 if large else scrollline]) + 6
                         wrapped = tuple(
-                            row.ljust(length) + " " * 6 + row[:40]
-                            if len(row) > 40
-                            else row.ljust(40)
-                            for row in source
+                            row + " " * 6 + row[:40]
+                            if large or index == scrollline
+                            else row[:40].ljust(40)
+                            for index, row in enumerate(source)
                         )
-                        for step in range(
-                            1, cycle * (2 if mode == "repeat" else 1) + 1
-                        ):
+                        stops = mode == "once" and not large
+                        for step in range(1, cycle * (1 if stops else 2) + 1):
                             delay, callback = clock.call_later.call_args.args
                             clock.time.return_value += delay
                             scheduled = clock.call_later.call_count
@@ -184,7 +184,7 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                                 row[offset : offset + 40] if len(row) > 40 else row
                                 for row in wrapped
                             )
-                            if offset == 0 and mode == "once":
+                            if offset == 0 and stops:
                                 assert clock.call_later.call_count == scheduled
                                 assert display._scroll_timer is None
                             else:
@@ -613,15 +613,11 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                 assert rows(frame) == ("A" * 40, "D" * 40)
                 with self.assertRaises(TimeoutError):
                     await asyncio.wait_for(receive(reconnect), 0.35)
-                wrapped = (
-                    title + " " * 6 + title[:40],
-                    "D" * 40 + "E" + " " * 7 + "D" * 40,
-                )
-                for offset in range(1, len(title) + 6):
+                artist = "D" * 40 + "E"
+                wrapped = artist + " " * 6 + artist[:40]
+                for offset in range(1, len(artist) + 6):
                     frame, _ = await receive(reconnect)
-                    assert rows(frame) == tuple(
-                        row[offset : offset + 40] for row in wrapped
-                    )
+                    assert rows(frame) == ("A" * 40, wrapped[offset : offset + 40])
                 frame, _ = await receive(reconnect)
                 assert rows(frame) == ("A" * 40, "D" * 40)
                 with self.assertRaises(TimeoutError):
@@ -633,9 +629,9 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(TimeoutError):
                     await asyncio.wait_for(receive(reconnect), 0.35)
                 frame, _ = await receive(reconnect)
-                assert rows(frame) == ("A" * 39 + "B", "D" * 39 + "E")
+                assert rows(frame) == ("A" * 40, "D" * 39 + "E")
                 frame, _ = await receive(reconnect)
-                assert rows(frame) == ("A" * 38 + "BC", "D" * 38 + "E ")
+                assert rows(frame) == ("A" * 40, "D" * 38 + "E ")
                 await set_display_options(scroll_mode="off")
                 frame, _ = await receive(reconnect)
                 assert rows(frame) == ("A" * 40, "D" * 40)

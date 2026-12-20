@@ -41,7 +41,7 @@
         },
         "data_description": {
           "large_playback": "Zeigt Titel, Interpret und Album oder Sender in großer Schrift über beide Zeilen.",
-          "scroll_mode": "Gilt nur für Text, der nicht auf das Display passt.",
+          "scroll_mode": "Gilt nur für Text, der nicht auf das Display passt. Große Schrift wiederholt den Lauftext in beiden Scrollmodi.",
           "scroll_rate": "Zeit pro Zeichenschritt. Kleinere Werte lassen den Text schneller laufen.",
           "large_scroll_rate": "Zeit pro Zeichenschritt in großer Schrift.",
           "scroll_pause": "Pause am sichtbaren Textanfang. Neuer Text wartet vor dem Scrollen mindestens 0,5 Sekunden.",

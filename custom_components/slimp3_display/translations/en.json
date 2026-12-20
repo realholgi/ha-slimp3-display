@@ -41,7 +41,7 @@
         },
         "data_description": {
           "large_playback": "Show the title, artist, and album or station in large text across both rows.",
-          "scroll_mode": "Applies only to text that does not fit on the display.",
+          "scroll_mode": "Applies only to text that does not fit on the display. Large text repeats in both scrolling modes.",
           "scroll_rate": "Time per character step. Lower values make the text scroll faster.",
           "large_scroll_rate": "Time per character step in large text.",
           "scroll_pause": "Pause with the start of the text visible. New text waits at least 0.5 seconds before scrolling.",
