@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up the SLIMP3 display",
+        "description": "Enter the player's IPv4 address. Leave the player on so Home Assistant can read its MAC address. UDP port 3483 must be free.",
+        "data": {
+          "host": "Player IPv4 address"
+        }
+      },
+      "discovery_confirm": {
+        "title": "SLIMP3 display discovered",
+        "description": "Set up the SLIMP3 at {host} ({mac})? UDP port 3483 must be free."
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a unicast IPv4 address.",
+      "not_verified": "No original SLIMP3 replied at this address. Check the address and make sure the player is on and reachable on UDP port 3483."
+    },
+    "abort": {
+      "already_configured": "This SLIMP3 is already configured.",
+      "not_verified": "The device did not send an original SLIMP3 reply.",
+      "single_instance_allowed": "Only one SLIMP3 display can be configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Display",
+        "data": {
+          "large_playback": "Large playback text",
+          "playback_brightness": "Playback brightness",
+          "scroll_mode": "Scroll mode",
+          "scroll_rate": "Scroll interval (normal text)",
+          "large_scroll_rate": "Scroll interval (large text)",
+          "scroll_pause": "Scroll pause (normal text)",
+          "large_scroll_pause": "Scroll pause (large text)",
+          "show_idle_clock": "Show idle clock",
+          "large_clock": "Large clock",
+          "clock_brightness": "Clock brightness"
+        },
+        "data_description": {
+          "large_playback": "Show the title, artist, and album or station in large text across both rows.",
+          "scroll_mode": "Applies only to text that does not fit on the display.",
+          "scroll_rate": "Time per character step. Lower values make the text scroll faster.",
+          "large_scroll_rate": "Time per character step in large text.",
+          "scroll_pause": "Time to wait at the end of the text before repeating.",
+          "large_scroll_pause": "Time to wait at the end of large text before repeating.",
+          "show_idle_clock": "Show the time in Home Assistant's time zone. Leave this off to turn off the display while idle.",
+          "large_clock": "Show the time in large digits across both rows."
+        }
+      }
+    }
+  },
+  "selector": {
+    "brightness": {
+      "options": {
+        "0%": "0 (Off)",
+        "25%": "1 (Dimmest)",
+        "50%": "2",
+        "75%": "3",
+        "100%": "4 (Brightest)"
+      }
+    },
+    "scroll_mode": {
+      "options": {
+        "repeat": "Repeat scrolling",
+        "once": "Scroll once and stop",
+        "off": "Do not scroll"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_bind": {
+      "message": "Could not open UDP port {port}: {error}. Check if another service already uses this port."
+    },
+    "not_loaded": {
+      "message": "Add or enable the SLIMP3 Display integration first."
+    }
+  },
+  "services": {
+    "set_display": {
+      "name": "Set display",
+      "description": "Show track information, switch to the idle display, or turn the display off. Home Assistant restores the last display state when the player reconnects.",
+      "fields": {
+        "title": {"name": "Title", "description": "Text for the first row."},
+        "artist": {"name": "Artist", "description": "Artist name for the second row."},
+        "album": {"name": "Album", "description": "Album name for the second row."},
+        "station": {"name": "Station", "description": "Use this station name if there is no album name."},
+        "blank": {"name": "Blank display", "description": "Turn the display off. This overrides the text and idle display."},
+        "idle": {"name": "Idle display", "description": "Show the time or turn off the display, depending on the idle setting."}
+      }
+    }
+  }
+}

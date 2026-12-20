@@ -1,0 +1,10 @@
+# Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local editor and macOS files
+.idea/
+.DS_Store

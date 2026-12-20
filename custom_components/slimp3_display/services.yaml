@@ -1,0 +1,22 @@
+set_display:
+  fields:
+    title:
+      selector:
+        text:
+    artist:
+      selector:
+        text:
+    album:
+      selector:
+        text:
+    station:
+      selector:
+        text:
+    blank:
+      default: false
+      selector:
+        boolean:
+    idle:
+      default: false
+      selector:
+        boolean:

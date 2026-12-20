@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SLIMP3-Display einrichten",
+        "description": "Gib die IPv4-Adresse des Players ein. Lass den Player eingeschaltet, damit Home Assistant seine MAC-Adresse lesen kann. UDP-Port 3483 muss frei sein.",
+        "data": {
+          "host": "IPv4-Adresse des Players"
+        }
+      },
+      "discovery_confirm": {
+        "title": "SLIMP3-Display gefunden",
+        "description": "Möchtest du den SLIMP3 unter {host} ({mac}) einrichten? UDP-Port 3483 muss frei sein."
+      }
+    },
+    "error": {
+      "invalid_host": "Gib die IPv4-Adresse eines einzelnen Geräts ein.",
+      "not_verified": "Unter dieser Adresse antwortet kein SLIMP3 der ersten Generation. Prüfe die Adresse und stelle sicher, dass der Player eingeschaltet und über den UDP-Port 3483 erreichbar ist."
+    },
+    "abort": {
+      "already_configured": "Dieser SLIMP3 ist bereits eingerichtet.",
+      "not_verified": "Das Gerät hat nicht mit dem Protokoll des ursprünglichen SLIMP3 geantwortet.",
+      "single_instance_allowed": "Es kann nur ein SLIMP3-Display eingerichtet werden."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Anzeige",
+        "data": {
+          "large_playback": "Große Schrift bei Wiedergabe",
+          "playback_brightness": "Helligkeit bei Wiedergabe",
+          "scroll_mode": "Lauftext",
+          "scroll_rate": "Scrollintervall (normale Schrift)",
+          "large_scroll_rate": "Scrollintervall (große Schrift)",
+          "scroll_pause": "Scrollpause (normale Schrift)",
+          "large_scroll_pause": "Scrollpause (große Schrift)",
+          "show_idle_clock": "Uhrzeit im Leerlauf anzeigen",
+          "large_clock": "Große Uhr",
+          "clock_brightness": "Helligkeit der Uhr"
+        },
+        "data_description": {
+          "large_playback": "Zeigt Titel, Interpret und Album oder Sender in großer Schrift über beide Zeilen.",
+          "scroll_mode": "Gilt nur für Text, der nicht auf das Display passt.",
+          "scroll_rate": "Zeit pro Zeichenschritt. Kleinere Werte lassen den Text schneller laufen.",
+          "large_scroll_rate": "Zeit pro Zeichenschritt in großer Schrift.",
+          "scroll_pause": "Wartezeit am Textende vor der nächsten Wiederholung.",
+          "large_scroll_pause": "Wartezeit am Textende vor der nächsten Wiederholung in großer Schrift.",
+          "show_idle_clock": "Zeigt die Uhrzeit in der Zeitzone von Home Assistant an. Ohne diese Option bleibt das Display im Leerlauf dunkel.",
+          "large_clock": "Zeigt die Uhrzeit in großen Ziffern über beide Zeilen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "brightness": {
+      "options": {
+        "0%": "0 (Aus)",
+        "25%": "1 (Niedrigste Stufe)",
+        "50%": "2",
+        "75%": "3",
+        "100%": "4 (Höchste Stufe)"
+      }
+    },
+    "scroll_mode": {
+      "options": {
+        "repeat": "Wiederholt scrollen",
+        "once": "Einmal scrollen und anhalten",
+        "off": "Nicht scrollen"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_bind": {
+      "message": "Home Assistant kann den UDP-Port {port} nicht öffnen: {error}. Prüfe, ob ein anderer Dienst den Port bereits belegt."
+    },
+    "not_loaded": {
+      "message": "Füge zuerst die Integration „SLIMP3 Display“ hinzu oder aktiviere sie."
+    }
+  },
+  "services": {
+    "set_display": {
+      "name": "Display einstellen",
+      "description": "Zeigt Titelinformationen an, wechselt zur Leerlaufanzeige oder schaltet das Display aus. Sobald sich der Player wieder verbindet, stellt Home Assistant die letzte Anzeige wieder her.",
+      "fields": {
+        "title": {"name": "Titel", "description": "Text für die erste Zeile."},
+        "artist": {"name": "Interpret", "description": "Name des Interpreten für die zweite Zeile."},
+        "album": {"name": "Album", "description": "Albumname für die zweite Zeile."},
+        "station": {"name": "Sender", "description": "Zeigt diesen Sender an, wenn kein Albumname vorliegt."},
+        "blank": {"name": "Display ausschalten", "description": "Schaltet das Display aus, auch wenn Text oder Leerlaufanzeige ausgewählt sind."},
+        "idle": {"name": "Leerlaufanzeige", "description": "Zeigt je nach Leerlaufeinstellung die Uhrzeit an oder schaltet das Display aus."}
+      }
+    }
+  }
+}
