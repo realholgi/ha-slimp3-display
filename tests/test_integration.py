@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 
 from homeassistant import loader
@@ -119,6 +119,92 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
         assert {slot: restored_glyphs[slot] for slot in q_slots} == {
             slot: original_glyphs[slot] for slot in q_slots
         }
+
+    async def test_scroll_wraps_and_pauses_at_the_start(self):
+        from custom_components.slimp3_display.display import Slimp3Display
+        from custom_components.slimp3_display.large_font import double_size
+
+        for large in (False, True):
+            for mode in ("repeat", "once", "off"):
+                for pause in (0, 0.8):
+                    with self.subTest(large=large, mode=mode, pause=pause):
+                        display = Slimp3Display("127.0.0.1", MAC)
+                        clock = Mock()
+                        clock.time.return_value = 0
+                        display._loop = clock
+                        display._transport = Mock()
+                        display._last_hello = 0
+                        rates = (0.15, 0.1)
+                        pauses = (pause, pause * 2)
+                        display.configure_scroll(mode, rates, pauses)
+                        title = (
+                            "!" * 41
+                            if large
+                            else "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcde"
+                        )
+                        source = (
+                            tuple(row.decode() for row in double_size(title.encode()))
+                            if large
+                            else (title, "Artist")
+                        )
+                        display.set_display(
+                            title=title, artist="" if large else "Artist", large=large
+                        )
+
+                        def shown(display=display):
+                            return rows(display._transport.sendto.call_args.args[0])
+
+                        initial = tuple(row[:40].ljust(40) for row in source)
+                        assert shown() == initial
+                        if mode == "off":
+                            clock.call_later.assert_not_called()
+                            continue
+
+                        rate, wait = rates[large], pauses[large]
+                        assert clock.call_later.call_args.args[0] == rate + max(
+                            0.5, wait
+                        )
+                        length = max(map(len, source))
+                        cycle = length + 6
+                        wrapped = tuple(
+                            row.ljust(length) + " " * 6 + row[:40]
+                            if len(row) > 40
+                            else row.ljust(40)
+                            for row in source
+                        )
+                        for step in range(
+                            1, cycle * (2 if mode == "repeat" else 1) + 1
+                        ):
+                            delay, callback = clock.call_later.call_args.args
+                            clock.time.return_value += delay
+                            scheduled = clock.call_later.call_count
+                            callback()
+                            offset = step % cycle
+                            assert shown() == tuple(
+                                row[offset : offset + 40] if len(row) > 40 else row
+                                for row in wrapped
+                            )
+                            if offset == 0 and mode == "once":
+                                assert clock.call_later.call_count == scheduled
+                                assert display._scroll_timer is None
+                            else:
+                                assert clock.call_later.call_args.args[0] == (
+                                    rate + wait if offset == 0 else rate
+                                )
+
+        for title in ("", "Short", "X" * 40):
+            with self.subTest(title=title):
+                display = Slimp3Display("127.0.0.1", MAC)
+                display._loop = Mock()
+                display._loop.time.return_value = 0
+                display._transport = Mock()
+                display._last_hello = 0
+                display.set_display(title=title, artist="Artist")
+                assert rows(display._transport.sendto.call_args.args[0]) == (
+                    title.ljust(40),
+                    "Artist".ljust(40),
+                )
+                display._loop.call_later.assert_not_called()
 
     async def create_hass(self, config):
         directory = self.enterContext(tempfile.TemporaryDirectory())
@@ -525,39 +611,36 @@ class Slimp3Tests(unittest.IsolatedAsyncioTestCase):
                 await set_display_options(scroll_mode="once")
                 frame, _ = await receive(reconnect)
                 assert rows(frame) == ("A" * 40, "D" * 40)
-                frame, _ = await asyncio.wait_for(receive(reconnect), 0.25)
-                assert rows(frame) == ("A" * 39 + "B", "D" * 39 + "E")
-                frame, _ = await receive(reconnect)
-                assert rows(frame) == ("A" * 38 + "BC", "D" * 39 + "E")
                 with self.assertRaises(TimeoutError):
-                    await asyncio.wait_for(receive(reconnect), 0.6)
+                    await asyncio.wait_for(receive(reconnect), 0.35)
+                wrapped = (
+                    title + " " * 6 + title[:40],
+                    "D" * 40 + "E" + " " * 7 + "D" * 40,
+                )
+                for offset in range(1, len(title) + 6):
+                    frame, _ = await receive(reconnect)
+                    assert rows(frame) == tuple(
+                        row[offset : offset + 40] for row in wrapped
+                    )
+                frame, _ = await receive(reconnect)
+                assert rows(frame) == ("A" * 40, "D" * 40)
+                with self.assertRaises(TimeoutError):
+                    await asyncio.wait_for(receive(reconnect), 0.15)
 
                 await set_display_options(scroll_mode="repeat")
-                for pass_index in range(2):
-                    frame, _ = await receive(reconnect)
-                    assert rows(frame) == ("A" * 40, "D" * 40)
-                    if pass_index:
-                        assert frame[18:20] == b"\x02\x33"
-                        with self.assertRaises(TimeoutError):
-                            await asyncio.wait_for(receive(reconnect), 0.35)
-                    frame, _ = await asyncio.wait_for(receive(reconnect), 0.35)
-                    assert rows(frame) == ("A" * 39 + "B", "D" * 39 + "E")
-                    frame, _ = await receive(reconnect)
-                    assert rows(frame) == ("A" * 38 + "BC", "D" * 39 + "E")
-                    with self.assertRaises(TimeoutError):
-                        await asyncio.wait_for(receive(reconnect), 0.35)
-
-                await set_display_options(scroll_pause=0)
-                hass.states.async_set(
-                    PLAYER, "playing", {"media_title": "X" * 40 + "Y"}
-                )
-                for expected in ("X" * 40, "X" * 39 + "Y", "X" * 40):
-                    frame, _ = await asyncio.wait_for(receive(reconnect), 0.25)
-                    assert rows(frame)[0] == expected
+                frame, _ = await receive(reconnect)
+                assert rows(frame) == ("A" * 40, "D" * 40)
                 with self.assertRaises(TimeoutError):
                     await asyncio.wait_for(receive(reconnect), 0.35)
                 frame, _ = await receive(reconnect)
-                assert rows(frame)[0] == "X" * 39 + "Y"
+                assert rows(frame) == ("A" * 39 + "B", "D" * 39 + "E")
+                frame, _ = await receive(reconnect)
+                assert rows(frame) == ("A" * 38 + "BC", "D" * 38 + "E ")
+                await set_display_options(scroll_mode="off")
+                frame, _ = await receive(reconnect)
+                assert rows(frame) == ("A" * 40, "D" * 40)
+                with self.assertRaises(TimeoutError):
+                    await asyncio.wait_for(receive(reconnect), 0.15)
 
             assert await hass.config_entries.async_unload(entry.entry_id)
             hass.config_entries.async_update_entry(

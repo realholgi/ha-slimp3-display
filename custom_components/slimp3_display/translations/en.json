@@ -44,8 +44,8 @@
           "scroll_mode": "Applies only to text that does not fit on the display.",
           "scroll_rate": "Time per character step. Lower values make the text scroll faster.",
           "large_scroll_rate": "Time per character step in large text.",
-          "scroll_pause": "Time to wait at the end of the text before repeating.",
-          "large_scroll_pause": "Time to wait at the end of large text before repeating.",
+          "scroll_pause": "Pause with the start of the text visible. New text waits at least 0.5 seconds before scrolling.",
+          "large_scroll_pause": "Pause with the start of large text visible. New text waits at least 0.5 seconds before scrolling.",
           "show_idle_clock": "Show the time in Home Assistant's time zone. Leave this off to turn off the display while idle.",
           "large_clock": "Show the time in large digits across both rows."
         }

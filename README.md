@@ -39,12 +39,14 @@ Open **SLIMP3 Display → Configure**:
 | --- | --- | --- |
 | Scroll mode | Repeat scrolling | Repeat, once, or no scrolling |
 | Scroll interval | 0.15 s (normal), 0.10 s (large) | Time per character step. Lower is faster. |
-| Scroll pause | 3.6 s (normal), 1 s (large) | Wait at the end of the text |
+| Scroll pause | 3.6 s (normal), 1 s (large) | Wait with the start of the text visible before scrolling |
 | Large playback text | off | One line of large text across both rows |
 | Large clock | off | Large digits across both rows |
 | Show idle clock | off | Show the time when nothing plays |
 | Playback brightness | 4 (Brightest) | Level 0 (Off) to 4 (Brightest) |
 | Clock brightness | 4 (Brightest) | Level 0 (Off) to 4 (Brightest) |
+
+Scrolling wraps through six spaces until the start of the text is visible again. Repeat mode pauses there before the next cycle. Once mode stops there. New text has a start pause of at least 0.5 s, even when the scroll pause is zero.
 
 The display cannot show every character. The integration substitutes characters it cannot show and omits empty separators.
 

@@ -12,7 +12,7 @@ from .large_font import GlyphBank, double_size
 
 PORT = 3483
 _WIDTH = 40
-_REPEAT_START_HOLD = 0.5
+_SCROLL_GAP = b" " * 6
 _HELLO = b"h" + bytes(17)
 _VERIFY_TIMEOUT = 1.5
 _HEADER = b"l" + b" " * 17
@@ -77,7 +77,6 @@ def _text(value: str) -> bytes:
 def _window(line: bytes, offset: int) -> bytes:
     if len(line) <= _WIDTH:
         return line.ljust(_WIDTH)
-    offset = min(offset, len(line) - _WIDTH)
     return line[offset : offset + _WIDTH]
 
 
@@ -100,6 +99,7 @@ class Slimp3Display(asyncio.DatagramProtocol):
         self._hello_timer: asyncio.TimerHandle | None = None
         self._scroll_timer: asyncio.TimerHandle | None = None
         self._rows = (b"", b"")
+        self._scroll_rows = self._rows
         self._large = False
         self._brightness = 0
         self._offset = 0
@@ -221,29 +221,41 @@ class Slimp3Display(asyncio.DatagramProtocol):
     def _restart_scroll(self) -> None:
         self._stop_scroll()
         self._offset = 0
-        self._render()
-        if self._scroll_mode != "off" and any(len(row) > _WIDTH for row in self._rows):
-            self._scroll_timer = self._loop.call_later(
-                self._scroll_rates[self._large], self._scroll
+        length = max(map(len, self._rows))
+        scrolling = self._scroll_mode != "off" and length > _WIDTH
+        # Keep overflowing rows on the same cycle, including unequal row lengths.
+        self._scroll_rows = (
+            tuple(
+                row.ljust(length) + _SCROLL_GAP + row[:_WIDTH]
+                if len(row) > _WIDTH
+                else row
+                for row in self._rows
             )
+            if scrolling
+            else self._rows
+        )
+        self._render()
+        if scrolling:
+            delay = self._scroll_rates[self._large] + max(
+                0.5, self._scroll_pauses[self._large]
+            )
+            self._scroll_timer = self._loop.call_later(delay, self._scroll)
 
     def _scroll(self) -> None:
-        end = max(map(len, self._rows)) - _WIDTH
-        self._offset = 0 if self._offset == end else self._offset + 1
+        end = max(map(len, self._rows)) + len(_SCROLL_GAP)
+        self._offset = (self._offset + 1) % end
         self._render(full=self._offset == 0 or self._loop.time() >= self._next_refresh)
 
         delay = self._scroll_rates[self._large]
         if self._offset == 0:
-            delay = max(delay, _REPEAT_START_HOLD)
-        elif self._offset == end:
             if self._scroll_mode == "once":
                 self._scroll_timer = None
                 return
-            delay = max(delay, self._scroll_pauses[self._large])
+            delay += self._scroll_pauses[self._large]
         self._scroll_timer = self._loop.call_later(delay, self._scroll)
 
     def _render(self, *, full: bool = True) -> None:
-        first, second = self._rows
+        first, second = self._scroll_rows
         if not (first or second):
             self._transport.sendto(_BLANK, self._address)
             return

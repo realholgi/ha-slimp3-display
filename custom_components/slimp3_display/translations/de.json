@@ -44,8 +44,8 @@
           "scroll_mode": "Gilt nur für Text, der nicht auf das Display passt.",
           "scroll_rate": "Zeit pro Zeichenschritt. Kleinere Werte lassen den Text schneller laufen.",
           "large_scroll_rate": "Zeit pro Zeichenschritt in großer Schrift.",
-          "scroll_pause": "Wartezeit am Textende vor der nächsten Wiederholung.",
-          "large_scroll_pause": "Wartezeit am Textende vor der nächsten Wiederholung in großer Schrift.",
+          "scroll_pause": "Pause am sichtbaren Textanfang. Neuer Text wartet vor dem Scrollen mindestens 0,5 Sekunden.",
+          "large_scroll_pause": "Pause am sichtbaren Textanfang in großer Schrift. Neuer Text wartet vor dem Scrollen mindestens 0,5 Sekunden.",
           "show_idle_clock": "Zeigt die Uhrzeit in der Zeitzone von Home Assistant an. Ohne diese Option bleibt das Display im Leerlauf dunkel.",
           "large_clock": "Zeigt die Uhrzeit in großen Ziffern über beide Zeilen."
         }
